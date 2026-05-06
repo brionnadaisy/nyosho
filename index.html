@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Edu Puzzles - School Edition</title>
+
+<style>
+body {
+  font-family: Arial;
+  margin: 0;
+  background: linear-gradient(135deg,#1e3c72,#2a5298);
+  color: white;
+}
+
+/* HEADER */
+header {
+  padding: 20px;
+  background: rgba(0,0,0,0.3);
+  text-align: center;
+  font-size: 22px;
+}
+
+/* CENTER BOX */
+.container {
+  text-align: center;
+  padding: 20px;
+}
+
+/* INPUTS */
+input, button {
+  padding: 10px;
+  margin: 5px;
+  border-radius: 10px;
+  border: none;
+}
+
+button {
+  background: #f1c40f;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* CARDS */
+.card {
+  background: rgba(255,255,255,0.1);
+  padding: 20px;
+  margin: 15px auto;
+  width: 80%;
+  border-radius: 15px;
+}
+
+/* LEADERBOARD */
+.leaderboard {
+  text-align: left;
+}
+
+/* MINI GAME */
+canvas {
+  background: white;
+  border-radius: 10px;
+}
+
+/* CONTACT */
+footer {
+  margin-top: 40px;
+  padding: 20px;
+  background: rgba(0,0,0,0.3);
+}
+</style>
+
+</head>
+
+<body>
+
+<header>🧩 Edu Puzzles - Learn, Play, Win</header>
+
+<div class="container">
+
+<!-- ================= LOGIN ================= -->
+<div id="login">
+  <h2>🔐 Sign In</h2>
+  <input id="name" placeholder="Enter your name">
+  <br>
+  <input placeholder="Enter school code (optional)">
+  <br>
+  <button onclick="start()">Start Learning</button>
+</div>
+
+<!-- ================= GAME ================= -->
+<div id="game" style="display:none">
+
+  <div class="card">
+    <h2 id="q"></h2>
+
+    <input id="a" placeholder="Your answer">
+    <button onclick="check()">Submit</button>
+
+    <p>Score: <span id="score">0</span></p>
+    <p>Streak: <span id="streak">0</span> 🔥</p>
+  </div>
+
+  <!-- MINI GAME -->
+  <div class="card" id="mini" style="display:none">
+    <h2>🎮 Bonus Jump Game</h2>
+    <canvas id="gameCanvas" width="400" height="200"></canvas>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="card leaderboard">
+    <h2>🏆 Leaderboard</h2>
+    <div id="board"></div>
+  </div>
+
+</div>
+
+<!-- ================= CONTACT ================= -->
+<footer>
+  <h3>📩 Contact Developer</h3>
+  <p>Email: edupuzzles@schoolgame.com</p>
+  <p>Send feedback or request new features!</p>
+</footer>
+
+</div>
+
+<script>
+
+let name = "";
+let score = 0;
+let streak = 0;
+let i = 0;
+
+/* HARDER QUESTIONS */
+const questions = [
+  { q: "Solve: 15 × 12 = ?", a: "180" },
+  { q: "Square root of 144?", a: "12" },
+  { q: "Capital city of Rwanda?", a: "kigali" },
+  { q: "H2O is called?", a: "water" },
+  { q: "5³ = ?", a: "125" },
+  { q: "Solve: 144 ÷ 12 = ?", a: "12" },
+  { q: "Opposite of 'expand'?", a: "contract" },
+  { q: "Who is the largest planet?", a: "jupiter" }
+];
+
+/* FAKE LEADERBOARD */
+let leaderboard = [
+  { name: "Alice", score: 120 },
+  { name: "Brian", score: 110 },
+  { name: "Clara", score: 100 },
+  { name: "David", score: 90 }
+];
+
+function start() {
+  name = document.getElementById("name").value;
+  if (!name) return alert("Enter your name!");
+
+  document.getElementById("login").style.display = "none";
+  document.getElementById("game").style.display = "block";
+
+  load();
+  showBoard();
+}
+
+function load() {
+  document.getElementById("q").innerText = questions[i].q;
+}
+
+function check() {
+  let ans = document.getElementById("a").value.toLowerCase().trim();
+
+  if (ans === questions[i].a) {
+    score += 10;
+    streak++;
+
+    alert("Correct +10 🎯");
+
+    if (streak % 3 === 0) {
+      score += 10;
+      alert("🔥 STREAK BONUS +10");
+    }
+
+    startMiniGame();
+
+  } else {
+    streak = 0;
+    alert("Wrong ❌");
+  }
+
+  i++;
+
+  if (i >= questions.length) {
+    alert("Game Finished! Score: " + score);
+
+    leaderboard.push({ name, score });
+    leaderboard.sort((a,b)=>b.score-a.score);
+
+    i = 0;
+    score = 0;
+    streak = 0;
+  }
+
+  document.getElementById("score").innerText = score;
+  document.getElementById("streak").innerText = streak;
+
+  showBoard();
+  load();
+  document.getElementById("a").value = "";
+}
+
+function showBoard() {
+  document.getElementById("board").innerHTML =
+    leaderboard.map((p,i)=>
+      `#${i+1} ${p.name} - ${p.score}`
+    ).join("<br>");
+}
+
+/* ================= MINI GAME ================= */
+
+let canvas, ctx;
+let y = 150;
+let gravity = 2;
+let velocity = 0;
+let jumping = false;
+let obstacleX = 400;
+let running = false;
+
+function startMiniGame() {
+  document.getElementById("mini").style.display = "block";
+
+  canvas = document.getElementById("gameCanvas");
+  ctx = canvas.getContext("2d");
+
+  y = 150;
+  obstacleX = 400;
+  velocity = 0;
+  running = true;
+
+  document.addEventListener("keydown", jump);
+
+  requestAnimationFrame(loop);
+}
+
+function jump(e) {
+  if (e.code === "Space" && !jumping) {
+    velocity = -18;
+    jumping = true;
+  }
+}
+
+function loop() {
+  if (!running) return;
+
+  ctx.clearRect(0,0,400,200);
+
+  // ground
+  ctx.fillStyle = "green";
+  ctx.fillRect(0,180,400,20);
+
+  // player
+  ctx.fillStyle = "blue";
+  ctx.fillRect(50, y, 20, 20);
+
+  // obstacle
+  ctx.fillStyle = "red";
+  ctx.fillRect(obstacleX, 160, 20, 20);
+
+  // physics
+  y += velocity;
+  velocity += gravity;
+
+  if (y >= 150) {
+    y = 150;
+    jumping = false;
+  }
+
+  obstacleX -= 6;
+
+  if (obstacleX < -20) {
+    obstacleX = 400;
+    score += 5;
+    document.getElementById("score").innerText = score;
+  }
+
+  // collision
+  if (obstacleX < 70 && obstacleX > 40 && y > 130) {
+    alert("Mini Game Over ❌");
+    document.getElementById("mini").style.display = "none";
+    running = false;
+    return;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+</script>
+
+</body>
+</html>
